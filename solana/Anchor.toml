@@ -1,0 +1,22 @@
+[toolchain]
+package_manager = "yarn"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+reputation_token = "AxECXhXPyt31Mt2VECsjSuN8KdV4c8uEDds2StUfEYNo"
+
+[programs.devnet]
+reputation_token = "AxECXhXPyt31Mt2VECsjSuN8KdV4c8uEDds2StUfEYNo"
+
+[registry]
+url = "https://api.apr.dev"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "yarn run mocha -t 1000000 tests/"

@@ -1,0 +1,829 @@
+{
+  "address": "AxECXhXPyt31Mt2VECsjSuN8KdV4c8uEDds2StUfEYNo",
+  "metadata": {
+    "name": "reputation_token",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Non-transferable reputation token for habit tracking"
+  },
+  "docs": [
+    "Hybrid Web3 Reputation Token Program",
+    "",
+    "This program implements a NON-TRANSFERABLE reputation token system",
+    "for a habit-tracking application. It follows a HYBRID architecture:",
+    "- Web2: MongoDB stores all habit data, streaks, analytics",
+    "- Web3: This program handles reputation tokens, commitments, proofs",
+    "",
+    "Key principles:",
+    "- Tokens are NON-TRANSFERABLE (soulbound-style)",
+    "- No financial value, purely reputation-based",
+    "- Used for: reputation score, commitment locks, slashing",
+    "- Daily habit actions happen OFF-CHAIN (no wallet popups)",
+    "- On-chain actions only triggered at milestones"
+  ],
+  "instructions": [
+    {
+      "name": "apply_slashing",
+      "docs": [
+        "Apply slashing after warning → grace → recovery period",
+        "NEVER instant, always follows proper warning protocol"
+      ],
+      "discriminator": [
+        251,
+        78,
+        45,
+        168,
+        32,
+        12,
+        111,
+        236
+      ],
+      "accounts": [
+        {
+          "name": "user_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  117,
+                  115,
+                  101,
+                  114,
+                  45,
+                  114,
+                  101,
+                  112,
+                  117,
+                  116,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "writable": true
+        },
+        {
+          "name": "user_token_account",
+          "writable": true
+        },
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "slash_authority",
+          "signer": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "slash_amount",
+          "type": "u64"
+        },
+        {
+          "name": "slash_sol",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "enter_commitment",
+      "docs": [
+        "Enter commitment mode (lock reputation tokens)",
+        "Used for Commitment Mode and Hardcore Mode"
+      ],
+      "discriminator": [
+        69,
+        150,
+        123,
+        117,
+        100,
+        77,
+        44,
+        83
+      ],
+      "accounts": [
+        {
+          "name": "user_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  117,
+                  115,
+                  101,
+                  114,
+                  45,
+                  114,
+                  101,
+                  112,
+                  117,
+                  116,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        },
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "user_account"
+          ]
+        },
+        {
+          "name": "escrow_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "locked_amount",
+          "type": "u64"
+        },
+        {
+          "name": "sol_stake_amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "exit_commitment_success",
+      "docs": [
+        "Exit commitment successfully (unlock tokens, return SOL)",
+        "Called when user successfully completes their commitment period"
+      ],
+      "discriminator": [
+        111,
+        198,
+        133,
+        204,
+        53,
+        33,
+        100,
+        73
+      ],
+      "accounts": [
+        {
+          "name": "user_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  117,
+                  115,
+                  101,
+                  114,
+                  45,
+                  114,
+                  101,
+                  112,
+                  117,
+                  116,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        },
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "user_account"
+          ]
+        },
+        {
+          "name": "escrow_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "initialize_user",
+      "docs": [
+        "Initialize a user's reputation account",
+        "Called when user connects wallet for the first time"
+      ],
+      "discriminator": [
+        111,
+        17,
+        185,
+        250,
+        60,
+        122,
+        38,
+        254
+      ],
+      "accounts": [
+        {
+          "name": "user_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  117,
+                  115,
+                  101,
+                  114,
+                  45,
+                  114,
+                  101,
+                  112,
+                  117,
+                  116,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        },
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "mint_initial_reputation",
+      "docs": [
+        "Mint initial reputation tokens on user signup",
+        "Called by backend after user creates account"
+      ],
+      "discriminator": [
+        79,
+        159,
+        226,
+        146,
+        59,
+        39,
+        98,
+        65
+      ],
+      "accounts": [
+        {
+          "name": "user_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  117,
+                  115,
+                  101,
+                  114,
+                  45,
+                  114,
+                  101,
+                  112,
+                  117,
+                  116,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "writable": true
+        },
+        {
+          "name": "user_token_account",
+          "writable": true
+        },
+        {
+          "name": "mint_authority",
+          "signer": true
+        },
+        {
+          "name": "user",
+          "signer": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "record_achievement",
+      "docs": [
+        "Record achievement proof hash on-chain",
+        "Used for NFT minting verification later"
+      ],
+      "discriminator": [
+        175,
+        95,
+        76,
+        28,
+        27,
+        228,
+        0,
+        253
+      ],
+      "accounts": [
+        {
+          "name": "user_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  117,
+                  115,
+                  101,
+                  114,
+                  45,
+                  114,
+                  101,
+                  112,
+                  117,
+                  116,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        },
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "user_account"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "achievement_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "achievement_type",
+          "type": {
+            "defined": {
+              "name": "MilestoneType"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "reward_milestone",
+      "docs": [
+        "Reward reputation on milestone achievement",
+        "Called by backend when user hits streaks (7d, 30d, 90d, etc.)"
+      ],
+      "discriminator": [
+        120,
+        143,
+        54,
+        178,
+        201,
+        193,
+        21,
+        205
+      ],
+      "accounts": [
+        {
+          "name": "user_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  117,
+                  115,
+                  101,
+                  114,
+                  45,
+                  114,
+                  101,
+                  112,
+                  117,
+                  116,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "writable": true
+        },
+        {
+          "name": "user_token_account",
+          "writable": true
+        },
+        {
+          "name": "mint_authority",
+          "signer": true
+        },
+        {
+          "name": "user",
+          "signer": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "milestone_type",
+          "type": {
+            "defined": {
+              "name": "MilestoneType"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "set_difficulty",
+      "docs": [
+        "Set difficulty level (user choice)",
+        "User MUST explicitly choose their difficulty level"
+      ],
+      "discriminator": [
+        240,
+        249,
+        174,
+        217,
+        65,
+        121,
+        195,
+        104
+      ],
+      "accounts": [
+        {
+          "name": "user_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  117,
+                  115,
+                  101,
+                  114,
+                  45,
+                  114,
+                  101,
+                  112,
+                  117,
+                  116,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        },
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "user_account"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "difficulty",
+          "type": {
+            "defined": {
+              "name": "DifficultyLevel"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "UserReputationAccount",
+      "discriminator": [
+        204,
+        2,
+        158,
+        147,
+        230,
+        254,
+        222,
+        173
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "InvalidAmount",
+      "msg": "Invalid amount specified"
+    },
+    {
+      "code": 6001,
+      "name": "Overflow",
+      "msg": "Arithmetic overflow"
+    },
+    {
+      "code": 6002,
+      "name": "InsufficientReputation",
+      "msg": "Insufficient reputation balance"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidDifficulty",
+      "msg": "Invalid difficulty level for this action"
+    },
+    {
+      "code": 6004,
+      "name": "InvalidSOLStake",
+      "msg": "Invalid SOL stake amount"
+    },
+    {
+      "code": 6005,
+      "name": "CommitmentActive",
+      "msg": "Commitment already active"
+    },
+    {
+      "code": 6006,
+      "name": "NoCommitmentActive",
+      "msg": "No active commitment"
+    }
+  ],
+  "types": [
+    {
+      "name": "DifficultyLevel",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Easy"
+          },
+          {
+            "name": "Commitment"
+          },
+          {
+            "name": "Hardcore"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MilestoneType",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Streak7Days"
+          },
+          {
+            "name": "Streak30Days"
+          },
+          {
+            "name": "Streak90Days"
+          },
+          {
+            "name": "Streak365Days"
+          },
+          {
+            "name": "FirstHabit"
+          },
+          {
+            "name": "TenHabits"
+          },
+          {
+            "name": "HundredCompletions"
+          }
+        ]
+      }
+    },
+    {
+      "name": "UserReputationAccount",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_reputation",
+            "type": "u64"
+          },
+          {
+            "name": "locked_reputation",
+            "type": "u64"
+          },
+          {
+            "name": "difficulty_level",
+            "type": {
+              "defined": {
+                "name": "DifficultyLevel"
+              }
+            }
+          },
+          {
+            "name": "commitment_active",
+            "type": "bool"
+          },
+          {
+            "name": "sol_staked",
+            "type": "u64"
+          },
+          {
+            "name": "total_milestones",
+            "type": "u64"
+          },
+          {
+            "name": "last_milestone_timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "grace_periods_used",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    }
+  ]
+}
