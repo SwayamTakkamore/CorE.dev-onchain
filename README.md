@@ -1,6 +1,6 @@
-# CorE.dev – Ultimate Monthly Habit Tracker
+# CorE.dev – Onchain Habit Tracker
 
-A production-ready, minimal habit tracking web application built with Next.js, TypeScript, and MongoDB.
+A hybrid Web2/Web3 habit tracking application. Daily habit data lives in MongoDB; reputation, commitments, and milestones are recorded on Solana.
 
 ## Philosophy
 
@@ -10,118 +10,164 @@ A production-ready, minimal habit tracking web application built with Next.js, T
 - Consistency over perfection
 - Private by default
 
+## Architecture
+
+**Hybrid model:**
+- **Web2 layer** – MongoDB stores all habits, daily logs, streaks, and analytics. No wallet popups for routine actions.
+- **Web3 layer** – Solana program manages non-transferable reputation tokens, commitment locks, milestone proofs, and slashing mechanics.
+
 ## Tech Stack
 
-**Frontend:**
+**Frontend (`/frontend`)**
 - Next.js 14 (App Router)
 - TypeScript
 - Tailwind CSS
+- `@solana/wallet-adapter-react` (Phantom and other wallets)
+- `@coral-xyz/anchor` (program client)
 
-**Backend:**
-- Next.js API Routes / Server Actions
-- MongoDB Atlas
+**Backend (`/backend`)**
+- Shared MongoDB models and utilities (TypeScript)
 - Mongoose ODM
 
-**Auth:**
-- JWT-based authentication
-- Email + Password
+**Auth**
+- Wallet-signature authentication (sign message → verify with `tweetnacl` → issue JWT)
+- No email/password — wallet address is the identity
+
+**Solana Program (`/solana`)**
+- Anchor framework (Rust)
+- Program ID: `AxECXhXPyt31Mt2VECsjSuN8KdV4c8uEDds2StUfEYNo`
+- Deployed on Devnet
+- Non-transferable (soulbound) reputation tokens
+- Difficulty modes: Easy / Commitment / Hardcore
+- SOL staking + slashing for Commitment/Hardcore modes
 
 ## Project Structure
 
 ```
-/frontend          # Next.js application
+/frontend               # Next.js application
   /app
-    /auth
-    /dashboard
+    /auth               # Login / signup (wallet)
+    /dashboard          # Main habit grid + analytics
+    /profile            # User profile & stats
+    /solana-demo        # On-chain interaction demo
     /api
-  /components
-  /lib
-  /utils
-  
-/backend           # MongoDB models and utilities
+      /auth             # wallet-auth, wallet-login, wallet-signup, me, logout
+      /habits           # CRUD for habits
+      /logs             # Daily log entries
+      /profile          # Profile read/update + stats
+      /difficulty       # Set difficulty level
+      /wallet           # Wallet connect
+  /components           # HabitGrid, Analytics, DifficultySelector, ReputationStats, WalletButton, ...
+  /hooks                # useSolanaProgram
+  /lib                  # Auth, DB, Solana utilities + IDL
+  /models               # User, Habit, DailyLog (Mongoose)
+  /utils                # Constants, dateUtils, statsUtils
+
+/backend                # Shared models and lib (MongoDB + Solana utils)
   /models
   /lib
+
+/solana                 # Anchor program
+  /programs/reputation-token/src/lib.rs
+  /tests
+  /target/idl
 ```
 
 ## Quick Start
 
+### Prerequisites
+
+- Node.js 18+
+- MongoDB Atlas account (free tier works)
+- Solana CLI + Anchor CLI (for program development)
+
+### Frontend
+
 ```bash
 cd frontend
 npm install
-# Create .env.local with your MongoDB URI and JWT secret
+```
+
+Create `.env.local` in `frontend/`:
+
+```env
+MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/habittracker
+JWT_SECRET=<32-byte hex secret>
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com
+NEXT_PUBLIC_SOLANA_PROGRAM_ID=AxECXhXPyt31Mt2VECsjSuN8KdV4c8uEDds2StUfEYNo
+```
+
+```bash
 npm run dev
 ```
 
-Open http://localhost:3000 and sign up!
+Open [http://localhost:3000](http://localhost:3000) and connect your Solana wallet to get started.
 
-## Documentation
+### Solana Program (optional, already deployed on Devnet)
 
-📚 **Complete documentation available:**
-
-- **[Quick Start](QUICKSTART.md)** - Get running in 5 minutes
-- **[Setup Guide](SETUP.md)** - Detailed setup instructions  
-- **[API Reference](API.md)** - Complete API documentation
-- **[Development Notes](DEVELOPMENT.md)** - Architecture and guidelines
-- **[Deployment Checklist](DEPLOYMENT.md)** - Production deployment guide
-- **[Project Summary](PROJECT_SUMMARY.md)** - Comprehensive overview
-- **[File Structure](FILES.md)** - Complete file listing
-
-## Setup Instructions
-
-### Prerequisites
-
-- Node.js 18+ installed
-- MongoDB Atlas account (free tier works)
-
-### Installation
-
-1. Install dependencies:
-   ```bash
-   cd frontend
-   npm install
-   ```
-
-2. Create `.env.local` in the frontend directory:
-   ```env
-   MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/habittracker
-   JWT_SECRET=run_node_-e_"console.log(require('crypto').randomBytes(32).toString('hex'))"
-   NEXT_PUBLIC_APP_URL=http://localhost:3000
-   ```
-
-3. Run the development server:
-   ```bash
-   npm run dev
-   ```
-
-4. Open [http://localhost:3000](http://localhost:3000)
-
-For detailed setup, see [SETUP.md](SETUP.md)
+```bash
+cd solana
+yarn install
+anchor build
+anchor deploy --provider.cluster devnet
+```
 
 ## Features
 
-- ✅ User authentication (signup/login)
-- ✅ Create and manage habits
-- ✅ Daily habit logging with monthly grid view
-- ✅ Analytics (streaks, completion percentages)
-- ✅ Monthly calendar with week grouping
-- ✅ Timezone-aware logging
+- Wallet-based authentication (sign message, no passwords)
+- Create and manage habits
+- Daily habit logging with monthly grid view
+- Analytics: streaks, completion rates, monthly stats
+- On-chain reputation tokens (non-transferable)
+- Difficulty modes with SOL commitment staking
+- Milestone rewards at 7d / 30d / 90d streaks
+- Slashing mechanics for missed commitments
+- Profile page with stats overview
+- Timezone-aware logging
+
+## API Routes
+
+| Route | Method | Description |
+|---|---|---|
+| `/api/auth/wallet-auth` | POST | Unified wallet sign-in / sign-up |
+| `/api/auth/me` | GET | Current user info |
+| `/api/auth/logout` | POST | Clear session |
+| `/api/habits` | GET / POST | List or create habits |
+| `/api/habits/[id]` | PUT / DELETE | Update or delete a habit |
+| `/api/logs` | GET / POST | Fetch or record daily logs |
+| `/api/profile` | GET / PUT | Read or update profile |
+| `/api/profile/stats` | GET | Habit statistics |
+| `/api/difficulty/set` | POST | Set difficulty level |
+| `/api/wallet/connect` | POST | Register wallet connection |
 
 ## Deployment
 
-Designed for Vercel deployment:
+Designed for Vercel:
 
 1. Push to GitHub
 2. Import to Vercel
-3. Add environment variables
+3. Add environment variables (see `.env.local` above)
 4. Deploy
 
 ## Security
 
-- JWT-based authentication
-- Passwords hashed with bcrypt
-- User data isolation
-- Protected API routes
+- Wallet-signature verification with `tweetnacl` (no passwords stored)
+- JWT-based session (HTTP-only cookie)
+- User data isolation at the DB query level
+- Protected API routes — all routes verify JWT before any DB access
 - No hardcoded secrets
+
+## Documentation
+
+Full docs are in `/private/`:
+
+- [Architecture](private/ARCHITECTURE.md)
+- [Hybrid Web3 Guide](private/HYBRID_WEB3_GUIDE.md)
+- [Solana Integration Guide](private/SOLANA_INTEGRATION_GUIDE.md)
+- [API Reference](private/API.md)
+- [Deployment](private/DEPLOYMENT.md)
+- [Wallet Auth Migration](private/WALLET_AUTH_MIGRATION.md)
 
 ## License
 
